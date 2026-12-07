@@ -1,0 +1,48 @@
+name: Extract CN dtbo for sheng 12G donor
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Download and stream-extract dtbo.img from CN fastboot ROM
+        run: |
+          set -euo pipefail
+          URL="https://bn.d.miui.com/OS3.0.306.0.WNXCNXM/sheng_images_OS3.0.306.0.WNXCNXM_20260911.0000.00_16.0_cn_1e29f3b855.tgz"
+          python3 - <<'PY'
+          import gzip, io, sys, tarfile, urllib.request
+          from pathlib import Path
+
+          url = "https://bn.d.miui.com/OS3.0.306.0.WNXCNXM/sheng_images_OS3.0.306.0.WNXCNXM_20260911.0000.00_16.0_cn_1e29f3b855.tgz"
+          print("Streaming ROM until dtbo.img ...", flush=True)
+          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+          with urllib.request.urlopen(req, timeout=180) as resp:
+              with tarfile.open(fileobj=resp, mode="r|gz") as tf:
+                  for member in tf:
+                      name = member.name.rsplit("/", 1)[-1]
+                      if name in ("dtbo.img", "boot.img", "vendor_boot.img"):
+                          data = tf.extractfile(member).read()
+                          out = Path(name)
+                          out.write_bytes(data)
+                          print(f"Extracted {name}: {len(data)} bytes", flush=True)
+                          if name == "dtbo.img":
+                              break
+          PY
+          ls -lh *.img
+
+      - name: Upload extracted images
+        uses: actions/upload-artifact@v4
+        with:
+          name: cn-boot-images
+          path: |
+            dtbo.img
+            boot.img
+            vendor_boot.img
+          if-no-files-found: warn
+          retention-days: 1
