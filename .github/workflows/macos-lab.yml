@@ -6,7 +6,7 @@ on:
       core_ref:
         description: UniXNU core branch or commit
         type: string
-        default: 4765758
+        default: 47657585ad2b357de7d544e7bd94057d0cef6c13
       root_storage:
         description: Build the userdata root image
         type: boolean
