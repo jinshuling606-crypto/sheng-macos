@@ -102,10 +102,18 @@ jobs:
           PYTHON
       - name: Install build tools
         run: |
-          brew install dtc llvm lld llvm@22 lld@22 cmake mtools ninja glslang shaderc spirv-tools bison pkgconf rustup unifdef openssl@3 zstd blacktop/tap/ipsw
+          brew install dtc llvm lld llvm@22 lld@22 cmake mtools ninja glslang shaderc spirv-tools bison pkgconf rustup unifdef openssl@3 zstd
+          # blacktop/tap/ipsw cask is temporarily broken (invalid 'zap' stanza);
+          # install the official universal binary directly from the GitHub release.
+          mkdir -p "$RUNNER_TEMP/ipsw-bin"
+          curl -fsSL -o "$RUNNER_TEMP/ipsw.tar.gz" \
+            "https://github.com/blacktop/ipsw/releases/download/v3.1.759/ipsw_3.1.759_macOS_universal.tar.gz"
+          tar -xzf "$RUNNER_TEMP/ipsw.tar.gz" -C "$RUNNER_TEMP/ipsw-bin" ipsw
+          chmod +x "$RUNNER_TEMP/ipsw-bin/ipsw"
           {
             echo "$HOME/.cargo/bin"
             echo "/opt/homebrew/opt/bison/bin"
+            echo "$RUNNER_TEMP/ipsw-bin"
           } >> "$GITHUB_PATH"
           python3 - <<'PYTHON'
           from pathlib import Path
